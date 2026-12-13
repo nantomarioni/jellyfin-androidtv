@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork (pop): the pop. mark in one colour, for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.95"
+        android:scaleY="0.95"
+        android:translateX="23.125"
+        android:translateY="23.125">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M13,25a8,8 0,1 0,16 0a8,8 0,1 0,-16 0zM35,25a8,8 0,1 0,16 0a8,8 0,1 0,-16 0zM22,19a10,10 0,1 0,20 0a10,10 0,1 0,-20 0zM45,11a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M14,28h36a2,2 0,0 1,0 4h-36a2,2 0,0 1,0 -4zM15,34h5l2.5,24h-3.6zM26,34h6v24h-6zM38,34h6l-2.5,24h-3.5zM47.5,34h1.5l-3.5,24h-0.5z" />
+    </group>
+</vector>

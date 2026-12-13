@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork (pop): launcher icon, the pop. mark (the same drawing as pop.antomarioni.com's). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/pop_icon_background" />
+    <foreground android:drawable="@drawable/pop_icon_foreground" />
+
+    <monochrome android:drawable="@drawable/pop_icon_foreground_monochrome" />
+</adaptive-icon>

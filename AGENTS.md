@@ -89,7 +89,9 @@ pull requests; `app-publish.yaml` never runs here (owner check).
     name, version code).
   - `ui/itemdetail/FullDetailsFragment.java`: `PopRequestedBy.attach(this)` in
     `onResume` (the "Requested by" line).
-  - `AndroidManifest.xml`: the updater's permissions and receiver.
+  - `AndroidManifest.xml`: the updater's permissions and receiver; the
+    launcher icon and banner (`pop_icon`, `pop_banner`: the pop. mark, PNGs
+    rendered from the SVGs in homelab-manifests' Jellyfin branding).
   - `ui/settings/screen/about/SettingsAboutScreen.kt`: `PopUpdateListButton()`,
     the "Check for updates" entry.
   A new hook is one line calling into the pop package; think twice before

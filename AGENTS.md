@@ -31,16 +31,17 @@ adb install -r app/build/outputs/apk/debug/*.apk
 adb shell am start -n com.antomarioni.jellyfintv.debug/org.jellyfin.androidtv.ui.startup.StartupActivity
 
 # Release: CI (.github/workflows/pop-release.yaml) builds the signed APK and publishes the GitHub Release
-git tag v0.20.0-pop.<N> && git push origin v0.20.0-pop.<N>
+git tag v0.20.2-pop.<N> && git push origin v0.20.2-pop.<N>
 
 # Signed release build by hand (CI passes the same variables from repo secrets)
 KEYSTORE_FILE=… KEYSTORE_PASSWORD=… SIGNING_KEY_ALIAS=pop SIGNING_KEY_PASSWORD=… \
-  JELLYFIN_VERSION=v0.20.0-pop.<N> ./gradlew :app:assembleRelease
+  JELLYFIN_VERSION=v0.20.2-pop.<N> ./gradlew :app:assembleRelease
 
-# Take in a new upstream version
+# Take in a new upstream version: rebase onto its release tag (upstream cuts
+# them from release-<x.y>.z while its master moves on to the next version)
 git fetch upstream --tags
 git checkout master && git merge --ff-only upstream/master && git push origin master
-git checkout pop && git rebase master && git push --force-with-lease origin pop
+git checkout pop && git rebase v<upstream version> && git push --force-with-lease origin pop
 ```
 
 Without a TV emulator, a phone AVD works as a 960×540 dp TV:
@@ -48,7 +49,9 @@ Without a TV emulator, a phone AVD works as a 960×540 dp TV:
 `adb shell wm density 320`. Drive it with `adb shell input keyevent DPAD_DOWN`
 (`DPAD_CENTER`, `BACK`…) only: a tap puts the window in touch mode, where focus
 is not shown. Sign in with Quick Connect (the user approves the code in
-Jellyfin web); never type their password.
+Jellyfin web); never type their password. During the first playback Android's
+"Viewing full screen" notice takes the keys: tap "Got it" once, `MEDIA_STOP`
+closes the player.
 
 On the Fire TV: `adb connect <ip>:5555` then `adb install -r <release.apk>`, or
 open the release's APK URL with the Downloader app.
@@ -170,7 +173,7 @@ My library is the example to copy.
   "needs the plugin update" until the server has them). camelCase, ids without
   dashes. Change a field on both sides. Pushing that repo restarts Jellyfin:
   check nobody is watching.
-- **Jellyfin server API** (the pop. server runs 12.3) through the SDK:
+- **Jellyfin server API** (the pop. server runs 12.4) through the SDK:
   `UserItems/Resume` + `Shows/NextUp`, `Sessions`, SyncPlay + its websocket
   messages.
 - **GitHub Releases of this repo** are the app's update channel: the tag

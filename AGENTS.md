@@ -44,6 +44,12 @@ git checkout master && git merge --ff-only upstream/master && git push origin ma
 git checkout pop && git rebase v<upstream version> && git push --force-with-lease origin pop
 ```
 
+The updater only runs in builds named like a release. To try it in a debug
+build: `JELLYFIN_VERSION=v0.20.2-pop.<N> ./gradlew :app:assembleDebug` (an `N`
+below the latest release shows the update pill; installing then fails, the APK
+being another package). The real install path needs a release APK: install the
+previous release from GitHub in the emulator and update from there.
+
 Without a TV emulator, a phone AVD works as a 960×540 dp TV:
 `adb shell settings put system user_rotation 1`, `adb shell wm size 1080x1920`,
 `adb shell wm density 320`. Drive it with `adb shell input keyevent DPAD_DOWN`
@@ -84,6 +90,8 @@ pull requests; `app-publish.yaml` never runs here (owner check).
   - `ui/itemdetail/FullDetailsFragment.java`: `PopRequestedBy.attach(this)` in
     `onResume` (the "Requested by" line).
   - `AndroidManifest.xml`: the updater's permissions and receiver.
+  - `ui/settings/screen/about/SettingsAboutScreen.kt`: `PopUpdateListButton()`,
+    the "Check for updates" entry.
   A new hook is one line calling into the pop package; think twice before
   adding one, and list it here.
 - **`popModule` is loaded last**, so a definition in it replaces upstream's of

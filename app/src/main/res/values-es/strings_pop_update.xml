@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pop_update_available">Actualizar a %1$s</string>
-    <string name="pop_update_downloading">Bajando actualización · %1$d%%</string>
-    <string name="pop_update_installing">Instalando actualización…</string>
-    <string name="pop_update_failed">Falló la actualización · reintentar</string>
+    <string name="pop_update_downloading">Bajando · %1$d%%</string>
+    <string name="pop_update_installing">Instalando…</string>
+    <string name="pop_update_failed">Falló · reintentar</string>
+    <string name="pop_update_check">Buscar actualizaciones</string>
+    <string name="pop_update_checking">Buscando…</string>
+    <string name="pop_update_check_installed">Instalada: %1$s</string>
+    <string name="pop_update_check_latest">%1$s es la última versión</string>
+    <string name="pop_update_check_failed">No se pudo conectar con GitHub · reintentar</string>
+    <string name="pop_update_check_unsupported">Esta versión no se actualiza sola</string>
 </resources>

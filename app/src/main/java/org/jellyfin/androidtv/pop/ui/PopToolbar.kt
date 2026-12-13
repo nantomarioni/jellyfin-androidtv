@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.pop.PopDestinations
 import org.jellyfin.androidtv.pop.update.PopUpdateButton
+import org.jellyfin.androidtv.pop.update.rememberPopUpdateVisible
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.Button
@@ -47,6 +48,9 @@ private data class PopToolbarEntry(
 // Narrower than upstream's buttons: five more pills have to fit between the toolbar's sides
 private val PopToolbarButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
 
+// Narrower still while the update pill takes its place beside them, so upstream's last button stays in view
+private val PopToolbarButtonPaddingTight = PaddingValues(horizontal = 7.dp, vertical = 10.dp)
+
 private val entries = listOf(
 	PopToolbarEntry(PopPage.MY_LIBRARY, R.string.pop_my_library, PopDestinations.myLibrary),
 	PopToolbarEntry(PopPage.MY_REQUESTS, R.string.pop_my_requests, PopDestinations.myRequests),
@@ -65,6 +69,7 @@ fun PopToolbarButtons() {
 	val activePage = LocalPopPage.current
 
 	// Only shows while a newer release of the fork is available
+	val updateVisible = rememberPopUpdateVisible()
 	PopUpdateButton()
 
 	// Coming up from the page, focus lands on the pill of the page being shown
@@ -91,7 +96,7 @@ fun PopToolbarButtons() {
 				} else {
 					ButtonDefaults.colors()
 				},
-				contentPadding = PopToolbarButtonPadding,
+				contentPadding = if (updateVisible) PopToolbarButtonPaddingTight else PopToolbarButtonPadding,
 				content = { Text(stringResource(entry.label)) },
 			)
 		}

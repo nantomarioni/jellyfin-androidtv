@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,7 +27,6 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** A fork release newer than the installed build. */
 data class PopUpdateRelease(
@@ -55,6 +56,22 @@ sealed interface PopUpdateState {
 	data class Failed(val release: PopUpdateRelease) : PopUpdateState
 }
 
+/** How the latest look for a release went, for the settings entry (the toolbar only shows [PopUpdateState]). */
+enum class PopUpdateCheck {
+	/** Not looked yet in this app process. */
+	NONE,
+	CHECKING,
+
+	/** The installed build is the latest release. */
+	UP_TO_DATE,
+
+	/** A newer release was found: [PopUpdateRepository.state] has it. */
+	AVAILABLE,
+
+	/** GitHub could not be reached, or answered something else than a release. */
+	FAILED,
+}
+
 /**
  * The fork's update channel: the latest GitHub Release of nantomarioni/jellyfin-androidtv. Tags are
  * `v<upstream version>-pop.<N>` and carry a signed `*-release.apk`; a release is newer when its `N`
@@ -72,6 +89,9 @@ class PopUpdateRepository(
 		private const val DOWNLOAD_DIRECTORY = "updates"
 		private const val READ_TIMEOUT_SECONDS = 60L
 		private const val BUFFER_SIZE = 64 * 1024
+
+		// GitHub allows 60 requests per hour and address without a login
+		private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
 		private val popVersionRegex = Regex("""-pop\.(\d+)$""")
 
 		/** The `N` of a `...-pop.<N>` version name or tag, null for anything else (local and upstream builds). */
@@ -106,34 +126,65 @@ class PopUpdateRepository(
 	}
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-	private val checked = AtomicBoolean(false)
+	private var checkJob: Job? = null
 	private var installJob: Job? = null
+
+	/** [SystemClock.elapsedRealtime] of the last look GitHub answered, 0 for none yet. */
+	private var lastCheck = 0L
 
 	private val _state = MutableStateFlow<PopUpdateState>(PopUpdateState.Idle)
 	val state = _state.asStateFlow()
 
+	private val _checkState = MutableStateFlow(PopUpdateCheck.NONE)
+	val checkState = _checkState.asStateFlow()
+
 	/** Only builds made from a fork release tag update themselves (not debug or local builds). */
 	private val installedVersionCode: Int? = popVersionCode(BuildConfig.VERSION_NAME)?.let { BuildConfig.VERSION_CODE }
 
-	/** Look for a newer release, once per app process. */
-	fun check() {
-		if (installedVersionCode == null) return
-		if (!checked.compareAndSet(false, true)) return
+	/** Label of the installed release, for example `pop.7`; null for a build that does not update itself. */
+	val installedLabel: String? = installedVersionCode?.let { "pop.$it" }
 
-		scope.launch {
+	/**
+	 * Look for a newer release. Meant to be called over and over (the toolbar does while it is on
+	 * screen): it asks GitHub at most once per hour, and again sooner after a look that failed. A TV
+	 * keeps the app's process for days, so one look per process would miss releases. With [force] it
+	 * asks now (the settings entry).
+	 */
+	@Synchronized
+	fun check(force: Boolean = false) {
+		val installed = installedVersionCode ?: return
+		if (checkJob?.isActive == true) return
+		if (!force && lastCheck != 0L && SystemClock.elapsedRealtime() - lastCheck < CHECK_INTERVAL_MS) return
+
+		_checkState.value = PopUpdateCheck.CHECKING
+		checkJob = scope.launch {
 			try {
 				val release = fetchLatestRelease()
-				if (release != null && release.versionCode > installedVersionCode) {
-					Timber.i("Update: %s is available (installed code %d)", release.version, installedVersionCode)
-					_state.value = PopUpdateState.Available(release)
+				lastCheck = SystemClock.elapsedRealtime()
+				if (release != null && release.versionCode > installed) {
+					Timber.i("Update: %s is available (installed code %d)", release.version, installed)
+					offer(release)
+					_checkState.value = PopUpdateCheck.AVAILABLE
+				} else {
+					Timber.i("Update: none (installed code %d)", installed)
+					_checkState.value = PopUpdateCheck.UP_TO_DATE
 				}
 			} catch (err: CancellationException) {
 				throw err
 			} catch (@Suppress("TooGenericExceptionCaught") err: Exception) {
-				// Not shown: no update button is the right look when GitHub can't be reached. Try again next check.
+				// The toolbar shows nothing: no update button is the right look when GitHub can't be reached
 				Timber.w(err, "Update: checking the latest release failed")
-				checked.set(false)
+				_checkState.value = PopUpdateCheck.FAILED
 			}
+		}
+	}
+
+	/** Show [release] as the one to install, unless an install is under way or failed for that same release. */
+	private fun offer(release: PopUpdateRelease) = _state.update { current ->
+		when (current) {
+			PopUpdateState.Idle, is PopUpdateState.Available -> PopUpdateState.Available(release)
+			is PopUpdateState.Failed -> if (release.versionCode > current.release.versionCode) PopUpdateState.Available(release) else current
+			is PopUpdateState.Downloading, is PopUpdateState.ReadyToInstall -> current
 		}
 	}
 

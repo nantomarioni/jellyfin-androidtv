@@ -8,6 +8,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.pop.update.PopUpdateListButton
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -46,6 +47,8 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 				modifier = Modifier.focusKey("version")
 			)
 		}
+
+		item { PopUpdateListButton() } // Fork (pop)
 
 		item {
 			val heading = stringResource(R.string.pref_device_model)

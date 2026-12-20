@@ -24,6 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +54,7 @@ private val PosterShape = RoundedCornerShape(6.dp)
  * grows and gets a white ring while focused.
  *
  * @param progress Played part between 0 and 1, drawn as a bar along the bottom of the poster.
+ * @param onMenu Called for the remote's Menu button and for a long press of OK.
  * @param badge Drawn in the poster's top end corner (unwatched count, watched mark).
  */
 @Composable
@@ -60,11 +67,14 @@ fun PosterCard(
 	isSeries: Boolean = false,
 	progress: Float? = null,
 	onFocused: () -> Unit = {},
+	onMenu: (() -> Unit)? = null,
 	badge: (@Composable BoxScope.() -> Unit)? = null,
 ) {
 	// Not from an interaction source: that one keeps saying "focused" when the page is left with the card focused
 	var focused by remember { mutableStateOf(false) }
 	val scale by animateFloatAsState(if (focused) FOCUSED_SCALE else 1f)
+	// The OK press that opened the menu: what is left of it must not click the card
+	var longPressed by remember { mutableStateOf(false) }
 
 	Column(
 		modifier = modifier
@@ -75,6 +85,30 @@ fun PosterCard(
 			.graphicsLayer {
 				scaleX = scale
 				scaleY = scale
+			}
+			.onPreviewKeyEvent { event ->
+				if (onMenu == null) return@onPreviewKeyEvent false
+				val down = event.type == KeyEventType.KeyDown
+				when {
+					event.key == Key.Menu -> {
+						if (!down) onMenu()
+						true
+					}
+
+					!event.isConfirm -> false
+					down && event.nativeKeyEvent.repeatCount == 0 -> {
+						longPressed = false
+						false
+					}
+
+					down -> {
+						if (!longPressed) onMenu()
+						longPressed = true
+						true
+					}
+
+					else -> longPressed.also { longPressed = false }
+				}
 			}
 			.clickable(
 				interactionSource = null,
@@ -151,5 +185,22 @@ fun PosterCard(
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,
 		)
+	}
+}
+
+/** OK on a remote, Enter on a keyboard. */
+val KeyEvent.isConfirm get() = key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter
+
+/**
+ * For a menu opened by a long press of OK: the rest of that press (repeats, then the release)
+ * arrives at the menu's focused entry and would choose it. Nothing is chosen before a new press.
+ */
+@Composable
+fun Modifier.ignoreOpeningPress(): Modifier {
+	var armed by remember { mutableStateOf(false) }
+	return onPreviewKeyEvent { event ->
+		if (!event.isConfirm) return@onPreviewKeyEvent false
+		if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) armed = true
+		!armed
 	}
 }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.repository.UserRepository
+import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.pop.data.PopLibrary
 import org.jellyfin.androidtv.pop.data.PopLibraryFilter
 import org.jellyfin.androidtv.pop.data.PopLibraryPreferences
@@ -30,11 +31,14 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaType
+import org.jellyfin.sdk.model.api.UpdateUserItemDataDto
 import org.jellyfin.sdk.model.api.request.GetNextUpRequest
 import org.jellyfin.sdk.model.api.request.GetResumeItemsRequest
 import timber.log.Timber
 import java.time.LocalDateTime
 import java.util.UUID
+
+fun continueWatchingKey(id: UUID) = "continue:$id"
 
 data class MyLibraryState(
 	/** The filter in effect (what the controls show). */
@@ -52,6 +56,7 @@ class MyLibraryViewModel(
 	private val api: ApiClient,
 	private val popRequestsApi: PopRequestsApi,
 	private val preferences: PopLibraryPreferences,
+	private val itemMutationRepository: ItemMutationRepository,
 	userRepository: UserRepository,
 ) : ViewModel() {
 	private companion object {
@@ -90,6 +95,50 @@ class MyLibraryViewModel(
 	fun onEnter() {
 		entries++
 		refresh()
+	}
+
+	/**
+	 * Take a title out of Continue watching without marking it watched: its progress is cleared,
+	 * and a show is remembered on this device so Next Up does not put it right back.
+	 */
+	fun removeFromContinueWatching(item: BaseItemDto) = changeContinueWatching(item, "removing") {
+		if ((item.userData?.playbackPositionTicks ?: 0L) > 0L) {
+			withContext(Dispatchers.IO) {
+				api.itemsApi.updateItemUserData(
+					itemId = item.id,
+					data = UpdateUserItemDataDto(playbackPositionTicks = 0L),
+				)
+			}
+		}
+		val seriesId = item.seriesId
+		if (seriesId != null && userId != null) {
+			// Removed from Next Up: that episode. Removed while in progress: whichever Next Up answers.
+			val episode = item.id.takeIf { (item.userData?.playbackPositionTicks ?: 0L) == 0L }
+			preferences.setHiddenNextUp(userId, preferences.getHiddenNextUp(userId) - seriesId + (seriesId to episode))
+		}
+	}
+
+	/** Mark a title of Continue watching as watched: a show moves on to its next episode. */
+	fun markWatched(item: BaseItemDto) = changeContinueWatching(item, "marking watched") {
+		itemMutationRepository.setPlayed(item.id, true)
+	}
+
+	/** The card goes at once and the focus moves to its neighbour; the row is loaded again after the change. */
+	private fun changeContinueWatching(item: BaseItemDto, what: String, change: suspend () -> Unit) {
+		val items = _state.value.continueWatching
+		val index = items.indexOfFirst { it.id == item.id }
+		if (index < 0) return
+
+		val neighbour = items.getOrNull(index + 1) ?: items.getOrNull(index - 1)
+		focusedKey = neighbour?.let { continueWatchingKey(it.id) }
+		_state.update { it.copy(continueWatching = items - item) }
+		entries++
+
+		// Not the refresh job: entering the page again must not cancel the change
+		viewModelScope.launch {
+			attempt(what) { change() }
+			refresh()
+		}
 	}
 
 	/** Load both sources again; what is on screen stays until the new answer is in. */
@@ -149,6 +198,7 @@ class MyLibraryViewModel(
 	/** Jellyfin's Resume (started movies/episodes), then Next Up for shows not already listed. */
 	private suspend fun loadContinueWatching(): List<BaseItemDto> = withContext(Dispatchers.IO) {
 		coroutineScope {
+			val hiddenNextUp = userId?.let(preferences::getHiddenNextUp).orEmpty()
 			val fields = listOf(ItemFields.PRIMARY_IMAGE_ASPECT_RATIO)
 			val imageTypes = listOf(ImageType.PRIMARY)
 
@@ -167,7 +217,8 @@ class MyLibraryViewModel(
 			val nextUp = async {
 				api.tvShowsApi.getNextUp(
 					GetNextUpRequest(
-						limit = CONTINUE_WATCHING_LIMIT,
+						// Removed episodes are still answered: ask for as many more
+						limit = CONTINUE_WATCHING_LIMIT + hiddenNextUp.size,
 						enableResumable = false,
 						nextUpDateCutoff = LocalDateTime.now().minusDays(NEXT_UP_CUTOFF_DAYS),
 						fields = fields,
@@ -178,6 +229,7 @@ class MyLibraryViewModel(
 				).content.items
 			}
 
+			val hidden = hiddenNextUp.toMutableMap()
 			val seenSeries = mutableSetOf<UUID>()
 			buildList {
 				resume.await().forEach { item ->
@@ -186,8 +238,17 @@ class MyLibraryViewModel(
 				}
 				nextUp.await().forEach { item ->
 					val seriesId = item.seriesId
-					if (seriesId == null || seenSeries.add(seriesId)) add(item)
+					val removed = seriesId in hidden && (hidden[seriesId] ?: item.id) == item.id
+					when {
+						// Still the episode it was removed with (or the first one seen since)
+						removed -> hidden[seriesId!!] = item.id
+						// The show moved on: it is back
+						seriesId in hidden -> hidden.remove(seriesId)
+					}
+					if (!removed && (seriesId == null || seenSeries.add(seriesId))) add(item)
 				}
+			}.also {
+				if (hidden != hiddenNextUp && userId != null) preferences.setHiddenNextUp(userId, hidden)
 			}
 		}
 	}

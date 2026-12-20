@@ -19,6 +19,8 @@
     <string name="pop_library_sort_requested">Request date</string>
     <string name="pop_library_hide_watched">Hide watched</string>
     <string name="pop_library_continue">Continue watching</string>
+    <string name="pop_library_continue_remove">Remove from Continue watching</string>
+    <string name="pop_library_continue_watched">Mark as watched</string>
     <string name="pop_library_titles">Library</string>
     <plurals name="pop_library_count">
         <item quantity="one">%d title</item>

@@ -16,6 +16,8 @@
     <string name="pop_library_sort_requested">Fecha de pedido</string>
     <string name="pop_library_hide_watched">Ocultar vistos</string>
     <string name="pop_library_continue">Seguir viendo</string>
+    <string name="pop_library_continue_remove">Quitar de Seguir viendo</string>
+    <string name="pop_library_continue_watched">Marcar como visto</string>
     <string name="pop_library_titles">Biblioteca</string>
     <plurals name="pop_library_count">
         <item quantity="one">%d título</item>

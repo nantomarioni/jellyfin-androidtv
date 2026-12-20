@@ -28,5 +28,5 @@ val popModule = module {
 	single { PopRequestsApi(get()) }
 	single { PopLibraryPreferences(androidContext()) }
 
-	viewModel { MyLibraryViewModel(get(), get(), get(), get()) }
+	viewModel { MyLibraryViewModel(get(), get(), get(), get(), get()) }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.R
@@ -57,12 +58,16 @@ import org.jellyfin.androidtv.pop.ui.PopColors
 import org.jellyfin.androidtv.pop.ui.PopPage
 import org.jellyfin.androidtv.pop.ui.PosterCard
 import org.jellyfin.androidtv.pop.ui.TogglePill
+import org.jellyfin.androidtv.pop.ui.ignoreOpeningPress
 import org.jellyfin.androidtv.ui.base.Badge
 import org.jellyfin.androidtv.ui.base.CircularProgressIndicator
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.popover.Popover
+import org.jellyfin.androidtv.ui.base.popover.PopoverMenu
+import org.jellyfin.androidtv.ui.base.popover.PopoverMenuItem
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbar
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbarActiveButton
 import org.jellyfin.sdk.api.client.ApiClient
@@ -83,7 +88,6 @@ private val CardSpacing = 16.dp
 private val OverscanHorizontal = 48.dp
 private val OverscanBottom = 27.dp
 
-private fun continueWatchingKey(id: UUID) = "continue:$id"
 private fun libraryKey(id: UUID) = "library:$id"
 
 /**
@@ -298,18 +302,49 @@ private fun ContinueWatchingRow(
 				else -> item.name.orEmpty()
 			}
 
-			PosterCard(
-				title = (if (isEpisode) item.seriesName else item.name).orEmpty(),
-				subtitle = subtitle,
-				imageUrl = imageUrl,
-				isSeries = isEpisode,
-				progress = item.userData?.playedPercentage?.let { it.toFloat() / PERCENT },
-				onClick = { onOpenItem(item.id) },
-				onFocused = { viewModel.focusedKey = key },
-				modifier = Modifier
-					.width(cardWidth)
-					.then(focusTarget(key)),
-			)
+			var menu by remember { mutableStateOf(false) }
+
+			Box {
+				PosterCard(
+					title = (if (isEpisode) item.seriesName else item.name).orEmpty(),
+					subtitle = subtitle,
+					imageUrl = imageUrl,
+					isSeries = isEpisode,
+					progress = item.userData?.playedPercentage?.let { it.toFloat() / PERCENT },
+					onClick = { onOpenItem(item.id) },
+					onFocused = { viewModel.focusedKey = key },
+					onMenu = { menu = true },
+					modifier = Modifier
+						.width(cardWidth)
+						.then(focusTarget(key)),
+				)
+
+				Popover(
+					expanded = menu,
+					onDismissRequest = { menu = false },
+					alignment = Alignment.BottomCenter,
+					offset = DpOffset(0.dp, 4.dp),
+				) {
+					PopoverMenu(Modifier.ignoreOpeningPress()) {
+						PopoverMenuItem(
+							onClick = {
+								menu = false
+								viewModel.removeFromContinueWatching(item)
+							},
+						) {
+							Text(stringResource(R.string.pop_library_continue_remove))
+						}
+						PopoverMenuItem(
+							onClick = {
+								menu = false
+								viewModel.markWatched(item)
+							},
+						) {
+							Text(stringResource(R.string.pop_library_continue_watched))
+						}
+					}
+				}
+			}
 		}
 	}
 }

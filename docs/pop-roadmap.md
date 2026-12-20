@@ -42,6 +42,10 @@ it the default).
 - The picker menus open over their pill instead of under it.
 - A Continue watching card opens item details (as upstream's Home does); direct
   resume on click is a possible change.
+- A Continue watching card has a menu (hold OK, or the Menu button): remove
+  from the row (progress cleared; a show is hidden on this device until its
+  next episode changes, kept in `PopLibraryPreferences`) and mark as watched.
+  The removed shows are per device: the web tab and other TVs still list them.
 - Home → Back: upstream's Home button replaces the root page, so the first
   Back press does nothing and the second leaves the app.
 - Look: restyle further toward the web client (avatars of requesters on

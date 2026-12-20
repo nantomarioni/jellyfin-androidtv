@@ -21,4 +21,10 @@
     <string name="pop_discover_no_seerr_user">Tu cuenta todavía no puede hacer pedidos. Pedile a un administrador que la agregue a Seerr.</string>
     <string name="pop_discover_refused">No se pudo pedir.</string>
     <string name="pop_discover_refused_message">No se pudo pedir: %1$s</string>
+    <string name="pop_discover_kind_search">Resultados de la búsqueda</string>
+    <string name="pop_discover_search_empty">No se encontró nada para «%1$s».</string>
+    <string name="pop_discover_search_failed">No se pudo buscar.</string>
+    <string name="pop_discover_search_plugin_outdated">La búsqueda necesita la actualización del plugin Pop Requests en el servidor.</string>
+    <string name="pop_discover_search_outside">Buscar «%1$s» fuera de la biblioteca</string>
+    <string name="pop_discover_search_outside_any">Buscar fuera de la biblioteca</string>
 </resources>

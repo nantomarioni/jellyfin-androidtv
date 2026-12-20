@@ -22,4 +22,10 @@
     <string name="pop_discover_no_seerr_user">Your account can’t make requests yet. Ask an admin to add it to Seerr.</string>
     <string name="pop_discover_refused">Could not request it.</string>
     <string name="pop_discover_refused_message">Could not request it: %1$s</string>
+    <string name="pop_discover_kind_search">Search results</string>
+    <string name="pop_discover_search_empty">Nothing found for “%1$s”.</string>
+    <string name="pop_discover_search_failed">Could not search.</string>
+    <string name="pop_discover_search_plugin_outdated">Searching needs the Pop Requests plugin update on the server.</string>
+    <string name="pop_discover_search_outside">Search “%1$s” outside the library</string>
+    <string name="pop_discover_search_outside_any">Search outside the library</string>
 </resources>

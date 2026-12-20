@@ -109,6 +109,9 @@ class SearchFragment : Fragment() {
 				)
 			}
 
+			// Fork (pop): look for the same text outside the library (Seerr, through Discover)
+			org.jellyfin.androidtv.pop.discover.PopSearchOutsideButton(query.text)
+
 			// The leanback code has its own awful focus handling that doesn't work properly with Compose view inteop to workaround this
 			// issue we add custom behavior that only allows focus exit when the current selected row is the first one. Additionally when
 			// we do switch the focus, we reset the leanback state so it won't cause weird behavior when focus is regained
@@ -116,6 +119,7 @@ class SearchFragment : Fragment() {
 
 			AndroidFragment<RowsSupportFragment>(
 				modifier = Modifier
+					.then(org.jellyfin.androidtv.pop.discover.popSearchResultsFocus()) // Fork (pop)
 					.focusGroup()
 					.focusRequester(resultFocusRequester)
 					.focusProperties {

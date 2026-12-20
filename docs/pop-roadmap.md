@@ -13,7 +13,7 @@ it the default).
 | 2 | **Auto update** | latest GitHub Release of this repo → download the signed APK → `PackageInstaller` | written; never run end to end (needs a release newer than the installed one, and a Fire TV) |
 | 3 | **Requests** + "Requested by" on item details | plugin `GET /PopRequests/board`, `GET /PopRequests/requesters/{itemId}` | done, tested read-only against the live server |
 | 4 | **Streams** | Jellyfin sessions API | written; only the empty state was seen live |
-| 5 | **Discover** (Seerr suggestions and requesting) | plugin `GET /PopRequests/discover`, `POST /PopRequests/request` | app and plugin code written; the plugin change is not deployed, so the page shows "needs the plugin update" |
+| 5 | **Discover** (Seerr suggestions and requesting) | plugin `GET /PopRequests/discover`, `GET /PopRequests/search`, `POST /PopRequests/request` | done; the page has a search field, and the app's search screen opens it ("Search outside the library") |
 | 6 | **SyncPlay** | Jellyfin SyncPlay API + websocket | group page written; player sync is behind an experimental toggle, never run against a second client |
 
 ## Notes per page

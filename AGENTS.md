@@ -94,6 +94,10 @@ pull requests; `app-publish.yaml` never runs here (owner check).
     rendered from the SVGs in homelab-manifests' Jellyfin branding).
   - `ui/settings/screen/about/SettingsAboutScreen.kt`: `PopUpdateListButton()`,
     the "Check for updates" entry.
+  - `ui/search/SearchFragment.kt`: `PopSearchOutsideButton(query.text)` between
+    the search field and the results (opens Discover on Seerr's results for
+    the same text), and `popSearchResultsFocus()` on the results' modifier
+    (the button takes the focus when the library found nothing).
   A new hook is one line calling into the pop package; think twice before
   adding one, and list it here.
 - **`popModule` is loaded last**, so a definition in it replaces upstream's of
@@ -178,7 +182,8 @@ My library is the example to copy.
   `GET /PopRequests/library` (`Services/LibraryModel.cs` ↔ `pop/data/PopLibrary.kt`),
   `GET /PopRequests/board` and `GET /PopRequests/requesters/{itemId}`
   (`Services/BoardModel.cs` ↔ `pop/requests/BoardModels.kt`), and
-  `GET /PopRequests/discover` + `POST /PopRequests/request`
+  `GET /PopRequests/discover`, `GET /PopRequests/search` (Discover's search
+  field; same shape) + `POST /PopRequests/request`
   (`Services/DiscoverModel.cs` ↔ `pop/discover/PopDiscover.kt`; Discover shows
   "needs the plugin update" until the server has them). camelCase, ids without
   dashes. Change a field on both sides. Pushing that repo restarts Jellyfin:

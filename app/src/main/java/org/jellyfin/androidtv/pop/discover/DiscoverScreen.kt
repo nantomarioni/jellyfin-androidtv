@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -60,6 +61,7 @@ import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.Button
 import org.jellyfin.androidtv.ui.base.dialog.DialogBase
+import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbar
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbarActiveButton
 import java.util.Locale
@@ -84,8 +86,8 @@ private val PopDiscoverKind.label
 	}
 
 /**
- * The Discover page: titles Seerr suggests (through the pop-requests plugin) as a poster grid;
- * pressing one asks to request it. Same structure and focus rules as My library.
+ * The Discover page: titles Seerr suggests, or finds for the search field (through the pop-requests
+ * plugin), as a poster grid; pressing one asks to request it. Same structure and focus rules as My library.
  */
 @Composable
 fun DiscoverScreen(
@@ -98,6 +100,7 @@ fun DiscoverScreen(
 	val focusKey = viewModel.focusedKey?.takeIf { it in cardKeys } ?: cardKeys.firstOrNull() ?: KEY_KIND
 	val contentFocusRequester = remember { FocusRequester() }
 	val loadingFocusRequester = remember { FocusRequester() }
+	val kindFocusRequester = remember { FocusRequester() }
 	val ready by rememberUpdatedState(state.ready)
 	var hasFocus by remember { mutableStateOf(false) }
 	var loadingHasFocus by remember { mutableStateOf(false) }
@@ -155,23 +158,48 @@ fun DiscoverScreen(
 					fullWidthItem("controls") {
 						DiscoverControls(
 							kind = state.kind,
+							searching = state.query.isNotEmpty(),
 							loading = state.loading,
 							onKind = viewModel::setKind,
-							kindModifier = Modifier.focusTarget(KEY_KIND),
+							kindModifier = Modifier
+								.focusRequester(kindFocusRequester)
+								.focusTarget(KEY_KIND),
+							kindFocusRequester = kindFocusRequester,
+							query = viewModel.queryText,
+							onQueryChange = viewModel::onQueryChange,
+							onQuerySubmit = {
+								// Focus must leave the field, or Amazon's keyboard stays up (see upstream's SearchFragment);
+								// the results take it when they arrive
+								runCatching { kindFocusRequester.requestFocus() }
+								viewModel.onQuerySubmit()
+							},
 						)
 					}
 
 					when {
 						state.failure == DiscoverFailure.PLUGIN_OUTDATED -> fullWidthItem("outdated") {
-							Message(stringResource(R.string.pop_discover_plugin_outdated))
+							Message(
+								stringResource(
+									if (state.query.isEmpty()) R.string.pop_discover_plugin_outdated
+									else R.string.pop_discover_search_plugin_outdated
+								)
+							)
 						}
 
 						state.failure != null -> fullWidthItem("failed") {
-							Message(stringResource(R.string.pop_discover_failed))
+							Message(
+								stringResource(
+									if (state.query.isEmpty()) R.string.pop_discover_failed
+									else R.string.pop_discover_search_failed
+								)
+							)
 						}
 
 						state.items.isEmpty() && !state.loading -> fullWidthItem("empty") {
-							Message(stringResource(R.string.pop_discover_empty))
+							Message(
+								if (state.query.isEmpty()) stringResource(R.string.pop_discover_empty)
+								else stringResource(R.string.pop_discover_search_empty, state.query)
+							)
 						}
 					}
 
@@ -230,23 +258,41 @@ private fun Message(text: String) = Text(
 @Composable
 private fun DiscoverControls(
 	kind: PopDiscoverKind,
+	searching: Boolean,
 	loading: Boolean,
 	onKind: (PopDiscoverKind) -> Unit,
 	kindModifier: Modifier,
+	kindFocusRequester: FocusRequester,
+	query: String,
+	onQueryChange: (String) -> Unit,
+	onQuerySubmit: () -> Unit,
 ) = Row(
 	verticalAlignment = Alignment.CenterVertically,
 	horizontalArrangement = Arrangement.spacedBy(12.dp),
 	modifier = Modifier
 		.fillMaxWidth()
+		// Coming up from the posters lands on the pill: the search field opens the keyboard when focused
+		.focusRestorer(kindFocusRequester)
 		.focusGroup(),
 ) {
 	PickerPill(
 		icon = R.drawable.ic_lightbulb,
-		label = stringResource(R.string.pop_pill_value, stringResource(R.string.pop_discover_show), stringResource(kind.label)),
+		label = stringResource(
+			R.string.pop_pill_value,
+			stringResource(R.string.pop_discover_show),
+			stringResource(if (searching) R.string.pop_discover_kind_search else kind.label),
+		),
 		options = PopDiscoverKind.entries.map { PillOption(it, stringResource(it.label)) },
 		selected = kind,
 		onSelect = onKind,
 		modifier = kindModifier,
+	)
+
+	SearchTextInput(
+		query = query,
+		onQueryChange = onQueryChange,
+		onQuerySubmit = onQuerySubmit,
+		modifier = Modifier.weight(1f),
 	)
 
 	if (loading) CircularProgressIndicator(Modifier.size(18.dp))

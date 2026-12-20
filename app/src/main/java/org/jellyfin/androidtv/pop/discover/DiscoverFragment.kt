@@ -10,8 +10,19 @@ import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class DiscoverFragment : Fragment() {
+	companion object {
+		/** Optional: open on the search results for this text instead of the suggestions. */
+		const val EXTRA_QUERY = "query"
+	}
+
 	private val viewModel by viewModel<DiscoverViewModel>()
 	private val backgroundService by inject<BackgroundService>()
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+
+		arguments?.getString(EXTRA_QUERY)?.takeIf { it.isNotBlank() }?.let(viewModel::openWith)
+	}
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
